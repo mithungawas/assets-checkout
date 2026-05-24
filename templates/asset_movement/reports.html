@@ -1,0 +1,80 @@
+{% extends "asset_movement/base.html" %}
+{% block title %}Reports | Asset Movement{% endblock %}
+{% block content %}
+<div class="grid">
+  <div class="card span-12">
+    <h2>Report Filters</h2>
+    <form method="get">
+      <div class="form-grid">
+        <div class="field span-3">
+          {{ form.start_date.label_tag }}
+          {{ form.start_date }}
+        </div>
+        <div class="field span-3">
+          {{ form.end_date.label_tag }}
+          {{ form.end_date }}
+        </div>
+        <div class="field span-3">
+          {{ form.action.label_tag }}
+          {{ form.action }}
+        </div>
+        <div class="field span-3">
+          {{ form.search.label_tag }}
+          {{ form.search }}
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" type="submit">Run Report</button>
+        <a class="btn secondary" href="{% url 'asset_movement:report_export_xlsx' %}{% if query_string %}?{{ query_string }}{% endif %}">Download Excel</a>
+      </div>
+    </form>
+  </div>
+
+  <div class="card stat span-4">
+    <div class="label">Assets outside now</div>
+    <div class="value">{{ open_count }}</div>
+  </div>
+  <div class="card stat span-4">
+    <div class="label">Last 30 days</div>
+    <div class="value">{{ monthly_count }}</div>
+  </div>
+  <div class="card stat span-4">
+    <div class="label">Last 365 days</div>
+    <div class="value">{{ yearly_count }}</div>
+  </div>
+
+  <div class="card span-12">
+    <h2>Movement Report</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Asset</th>
+            <th>User</th>
+            <th>Action</th>
+            <th>Out</th>
+            <th>In</th>
+            <th>Duration</th>
+            <th>Operator</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in transactions %}
+            <tr>
+              <td>{{ row.asset_name_snapshot }}<br><span class="muted">{{ row.asset_barcode }}</span></td>
+              <td>{{ row.user_name_snapshot }}<br><span class="muted">{{ row.user_barcode }}</span></td>
+              <td><span class="pill">{{ row.action }}</span></td>
+              <td>{{ row.checked_out_at }}</td>
+              <td>{{ row.checked_in_at|default:"-" }}</td>
+              <td>{{ row.duration_open }}</td>
+              <td>{{ row.operator_name|default:"-" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="muted">No matching records found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

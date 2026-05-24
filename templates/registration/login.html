@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login | Asset Movement</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #111a2e;
+      --panel-2: #16213a;
+      --text: #e8eefc;
+      --muted: #9fb0d0;
+      --accent: #48d5b8;
+      --border: rgba(255,255,255,.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at top left, rgba(122,162,255,.22), transparent 28%),
+        radial-gradient(circle at top right, rgba(72,213,184,.18), transparent 26%),
+        linear-gradient(180deg, #08101d 0%, #0b1220 100%);
+      color: var(--text);
+      font-family: Inter, Segoe UI, system-ui, -apple-system, sans-serif;
+      padding: 24px;
+    }
+    .card {
+      width: min(460px, 100%);
+      background: rgba(17,26,46,.96);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: 0 28px 60px rgba(0,0,0,.32);
+    }
+    h1 { margin: 0 0 8px; }
+    p { margin: 0 0 20px; color: var(--muted); }
+    label { display: block; margin-bottom: 6px; color: var(--muted); }
+    input {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+    .btn {
+      width: 100%;
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-weight: 700;
+      background: var(--accent);
+      color: #07131b;
+      cursor: pointer;
+    }
+    .message {
+      padding: 12px 14px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      background: rgba(255,124,124,.12);
+      border: 1px solid rgba(255,124,124,.35);
+      color: #ffd6d6;
+    }
+  </style>
+</head>
+<body>
+  <form class="card" method="post">
+    {% csrf_token %}
+    <h1>Asset Movement Login</h1>
+    <p>Sign in as an operator or admin to continue.</p>
+
+    {% if form.errors %}
+      <div class="message">Invalid username or password.</div>
+    {% endif %}
+
+    <label for="id_username">Username</label>
+    {{ form.username }}
+
+    <label for="id_password">Password</label>
+    {{ form.password }}
+
+    <button class="btn" type="submit">Login</button>
+  </form>
+</body>
+</html>

@@ -1,0 +1,44 @@
+{% extends "asset_movement/base.html" %}
+{% block title %}Assets | Asset Movement{% endblock %}
+{% block content %}
+<div class="grid">
+  <div class="card span-12">
+    <h2>Asset Lookup</h2>
+    <p class="muted">Scan or type an asset tag to open the asset profile page.</p>
+    <form method="post" class="actions">
+      {% csrf_token %}
+      <div class="field" style="flex:1; min-width:280px;">
+        {{ form.barcode.label_tag }}
+        {{ form.barcode }}
+      </div>
+      <button class="btn" type="submit">Open Asset</button>
+    </form>
+  </div>
+
+  <div class="card span-12">
+    <h3>Recently Seen Assets</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Asset</th>
+            <th>Barcode</th>
+            <th>Open Profile</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in recent_assets %}
+            <tr>
+              <td>{{ row.asset_name_snapshot }}</td>
+              <td>{{ row.asset_barcode }}</td>
+              <td><a class="btn secondary" href="{% url 'asset_movement:asset_detail' row.asset_barcode %}">View</a></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="3" class="muted">No recent assets in local history yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

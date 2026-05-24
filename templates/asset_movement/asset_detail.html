@@ -1,0 +1,80 @@
+{% extends "asset_movement/base.html" %}
+{% block title %}Asset Detail | Asset Movement{% endblock %}
+{% block content %}
+<div class="grid">
+  <div class="card span-12">
+    <h2>Asset Profile</h2>
+    <p class="muted">Barcode: {{ asset_barcode }}</p>
+    {% if lookup_error %}
+      <div class="message error">{{ lookup_error }}</div>
+    {% elif lookup_notice %}
+      <div class="message info">{{ lookup_notice }}</div>
+    {% endif %}
+  </div>
+
+  <div class="card span-6">
+    <h3>Current Details</h3>
+    {% if asset %}
+      <div class="photo-slot photo-square" style="margin-bottom: 16px;">
+        {% if asset.photo_url %}
+          <img src="{{ asset.photo_url }}" alt="Asset photo" class="photo-media">
+        {% else %}
+          <div class="photo-placeholder">No photo available</div>
+        {% endif %}
+      </div>
+      <p><strong>Name:</strong> {{ asset.name|default:"-" }}</p>
+      <p><strong>Asset Tag:</strong> {{ asset.asset_tag|default:"-" }}</p>
+      <p><strong>Serial:</strong> {{ asset.serial|default:"-" }}</p>
+      <p><strong>Model:</strong> {{ asset.model|default:"-" }}</p>
+      <p><strong>Category:</strong> {{ asset.category|default:"-" }}</p>
+      <p><strong>Location:</strong> {{ asset.location|default:"-" }}</p>
+      <p><strong>Assigned To:</strong> {{ asset.assigned_to|default:"-" }}</p>
+      <p><strong>Status:</strong> {{ asset.status|default:"-" }}</p>
+    {% else %}
+      <p class="muted">No live Snipe-IT record was returned. Local history is still shown below.</p>
+    {% endif %}
+  </div>
+
+  <div class="card span-6">
+    <h3>Movement Status</h3>
+    {% if open_tx %}
+      <p><strong>Currently Outside:</strong> Yes</p>
+      <p><strong>Checked Out To:</strong> {{ open_tx.user_name_snapshot }}</p>
+      <p><strong>Checked Out At:</strong> {{ open_tx.checked_out_at }}</p>
+      <p><strong>Operator:</strong> {{ open_tx.operator_name|default:"-" }}</p>
+    {% else %}
+      <p><strong>Currently Outside:</strong> No</p>
+    {% endif %}
+  </div>
+
+  <div class="card span-12">
+    <h3>Movement History</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Action</th>
+            <th>User</th>
+            <th>Out</th>
+            <th>In</th>
+            <th>Operator</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in transactions %}
+            <tr>
+              <td><span class="pill">{{ row.action }}</span></td>
+              <td>{{ row.user_name_snapshot|default:"-" }}</td>
+              <td>{{ row.checked_out_at }}</td>
+              <td>{{ row.checked_in_at|default:"-" }}</td>
+              <td>{{ row.operator_name|default:"-" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="muted">No local movement history yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

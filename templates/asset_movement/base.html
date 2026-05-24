@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Asset Movement{% endblock %}</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #111a2e;
+      --panel-2: #16213a;
+      --text: #e8eefc;
+      --muted: #9fb0d0;
+      --accent: #48d5b8;
+      --accent-2: #7aa2ff;
+      --danger: #ff7c7c;
+      --warn: #ffcc66;
+      --border: rgba(255,255,255,.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, Segoe UI, system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(122,162,255,.22), transparent 28%),
+        radial-gradient(circle at top right, rgba(72,213,184,.18), transparent 26%),
+        linear-gradient(180deg, #08101d 0%, #0b1220 100%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .shell {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .brand { display: flex; flex-direction: column; gap: 4px; }
+    .brand h1 { margin: 0; font-size: 24px; letter-spacing: .02em; }
+    .brand p { margin: 0; color: var(--muted); }
+    .nav {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nav a {
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(255,255,255,.03);
+    }
+    .nav .nav-link-btn {
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(255,255,255,.03);
+      color: var(--text);
+      cursor: pointer;
+      font: inherit;
+    }
+    .nav a:hover { border-color: rgba(255,255,255,.18); }
+    .nav .nav-link-btn:hover { border-color: rgba(255,255,255,.18); }
+    .nav .spacer { flex: 1; }
+    .nav .user-chip {
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--muted);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 16px;
+    }
+    .card {
+      background: rgba(17,26,46,.9);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 20px 45px rgba(0,0,0,.24);
+    }
+    .card h2, .card h3 { margin-top: 0; }
+    .photo-frame {
+      display: block;
+      object-fit: cover;
+      background: rgba(255,255,255,.04);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+    .photo-slot {
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background: rgba(255,255,255,.04);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+    .photo-media {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .photo-placeholder {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      padding: 12px;
+      text-align: center;
+      color: var(--muted);
+      background:
+        linear-gradient(135deg, rgba(255,255,255,.04), rgba(255,255,255,.02)),
+        repeating-linear-gradient(45deg, rgba(255,255,255,.02), rgba(255,255,255,.02) 10px, rgba(255,255,255,.03) 10px, rgba(255,255,255,.03) 20px);
+    }
+    .photo-placeholder[hidden] {
+      display: none !important;
+    }
+    .photo-media[hidden] {
+      display: none !important;
+    }
+    .photo-passport {
+      width: 140px;
+      height: 180px;
+      object-position: center top;
+    }
+    .photo-square {
+      width: 180px;
+      height: 180px;
+      object-position: center center;
+    }
+    .preview-stack {
+      display: grid;
+      gap: 14px;
+    }
+    .preview-panel {
+      padding: 14px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.03);
+      display: grid;
+      gap: 10px;
+    }
+    .preview-panel h4 {
+      margin: 0;
+      font-size: 15px;
+      color: var(--text);
+    }
+    .preview-panel .muted {
+      margin: 0;
+    }
+    .preview-row {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+    .preview-text {
+      display: grid;
+      gap: 6px;
+      min-width: 180px;
+    }
+    .preview-text p {
+      margin: 0;
+    }
+    .preview-empty {
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px dashed var(--border);
+      color: var(--muted);
+    }
+    .holding-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+    .holding-card {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 14px;
+      align-items: start;
+      padding: 14px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.03);
+      transition: transform .15s ease, border-color .15s ease, background .15s ease;
+    }
+    .holding-card:hover {
+      transform: translateY(-1px);
+      border-color: rgba(255,255,255,.18);
+      background: rgba(255,255,255,.05);
+    }
+    .holding-photo {
+      width: 120px;
+      height: 120px;
+      overflow: hidden;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.04);
+    }
+    .holding-content {
+      display: grid;
+      gap: 6px;
+    }
+    .holding-content h4 {
+      margin: 0;
+      font-size: 16px;
+    }
+    .holding-content p {
+      margin: 0;
+      color: var(--muted);
+    }
+    .stat {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-height: 120px;
+    }
+    .stat .value {
+      font-size: 34px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .stat .label { color: var(--muted); }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 14px;
+    }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    label { color: var(--muted); font-size: 14px; }
+    input, select, textarea {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 12px 14px;
+      outline: none;
+    }
+    textarea { resize: vertical; }
+    .actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    .btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--accent);
+      color: #07131b;
+    }
+    .btn.secondary { background: rgba(255,255,255,.08); color: var(--text); border: 1px solid var(--border); }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 900px;
+    }
+    th, td {
+      text-align: left;
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+    .messages { display: grid; gap: 10px; margin-bottom: 18px; }
+    .message {
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.04);
+    }
+    .message.success { border-color: rgba(72,213,184,.4); }
+    .message.error { border-color: rgba(255,124,124,.4); }
+    .message.info { border-color: rgba(122,162,255,.35); }
+    .span-12 { grid-column: span 12; }
+    .span-8 { grid-column: span 8; }
+    .span-7 { grid-column: span 7; }
+    .span-6 { grid-column: span 6; }
+    .span-5 { grid-column: span 5; }
+    .span-4 { grid-column: span 4; }
+    .span-3 { grid-column: span 3; }
+    .muted { color: var(--muted); }
+    @media (max-width: 860px) {
+      .form-grid, .grid { grid-template-columns: 1fr; }
+      .span-12, .span-8, .span-7, .span-6, .span-5, .span-4, .span-3 { grid-column: span 1; }
+      .topbar { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="topbar">
+      <div class="brand">
+        <h1>Asset Movement Console</h1>
+        <p>Barcode-driven checkout and check-in for Snipe-IT and Koha.</p>
+      </div>
+      <nav class="nav">
+        {% if user.is_authenticated %}
+          <a href="{% url 'asset_movement:home' %}">Home</a>
+          <a href="{% url 'asset_movement:asset_index' %}">Assets</a>
+          <a href="{% url 'asset_movement:patron_index' %}">Patrons</a>
+          <a href="{% url 'asset_movement:checkout' %}">Checkout</a>
+          <a href="{% url 'asset_movement:checkin' %}">Check-in</a>
+          {% if is_admin_user %}
+            <a href="{% url 'asset_movement:dashboard' %}">Dashboard</a>
+            <a href="{% url 'asset_movement:reports' %}">Reports</a>
+            <a href="{% url 'asset_movement:user_list' %}">Users</a>
+            <span class="user-chip">Admin: {{ user.get_username }}</span>
+          {% else %}
+            <span class="user-chip">Operator: {{ user.get_username }}</span>
+          {% endif %}
+          <form method="post" action="{% url 'logout' %}" style="margin:0;">
+            {% csrf_token %}
+            <button class="nav-link-btn" type="submit">Logout</button>
+          </form>
+        {% else %}
+          <a href="{% url 'login' %}">Login</a>
+        {% endif %}
+      </nav>
+    </div>
+
+    {% if messages %}
+      <div class="messages">
+        {% for message in messages %}
+          <div class="message {{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </div>
+</body>
+</html>

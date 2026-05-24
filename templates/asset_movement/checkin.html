@@ -1,0 +1,206 @@
+{% extends "asset_movement/base.html" %}
+{% block title %}Check-in | Asset Movement{% endblock %}
+{% block content %}
+<div class="grid">
+  <div class="card span-7">
+    <h2>Check-in Asset</h2>
+    <p class="muted">Scan the asset barcode to close the latest open transaction.</p>
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-grid">
+        <div class="field span-6">
+          {{ form.asset_barcode.label_tag }}
+          {{ form.asset_barcode }}
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" type="submit">Record Check-in</button>
+        <a class="btn secondary" href="{% url 'asset_movement:home' %}">Back</a>
+      </div>
+    </form>
+  </div>
+
+  <div class="card span-5">
+    <h3>Live Preview</h3>
+    <div class="preview-stack">
+      <section class="preview-panel">
+        <h4>Asset</h4>
+        <div id="checkin-asset-note" class="muted"></div>
+        <div id="checkin-asset-empty" class="preview-empty">Scan an asset barcode to preview the item.</div>
+        <div id="checkin-asset-preview" class="preview-row" hidden>
+          <div class="photo-slot photo-square">
+            <img id="checkin-asset-photo" class="photo-media" alt="Asset photo" hidden>
+            <div id="checkin-asset-placeholder" class="photo-placeholder">No photo available</div>
+          </div>
+          <div class="preview-text">
+            <p><strong id="checkin-asset-name"></strong></p>
+            <p class="muted" id="checkin-asset-tag"></p>
+            <p class="muted" id="checkin-asset-model"></p>
+            <p class="muted" id="checkin-asset-location"></p>
+            <p class="muted" id="checkin-asset-status"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="preview-panel">
+        <h4>Current Holder</h4>
+        <div id="checkin-holder-note" class="muted"></div>
+        <div id="checkin-holder-empty" class="preview-empty">Scan an asset barcode to see the current holder.</div>
+        <div id="checkin-holder-preview" class="preview-row" hidden>
+          <div class="photo-slot photo-passport">
+            <img id="checkin-holder-photo" class="photo-media" alt="Patron photo" hidden>
+            <div id="checkin-holder-placeholder" class="photo-placeholder">No photo available</div>
+          </div>
+          <div class="preview-text">
+            <p><strong id="checkin-holder-name"></strong></p>
+            <p class="muted" id="checkin-holder-card"></p>
+            <p class="muted" id="checkin-holder-userid"></p>
+            <p class="muted" id="checkin-holder-checkedout"></p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="card span-12">
+    <h3>Flow</h3>
+    <ol class="muted">
+      <li>Scan asset barcode.</li>
+      <li>Confirm the asset preview.</li>
+      <li>Check the current holder if one is open.</li>
+      <li>Record the check-in.</li>
+    </ol>
+  </div>
+</div>
+
+<script>
+(() => {
+  const assetInput = document.getElementById("id_asset_barcode");
+  const previewUrl = "{% url 'asset_movement:checkin_preview' %}";
+
+  const assetEmpty = document.getElementById("checkin-asset-empty");
+  const assetNote = document.getElementById("checkin-asset-note");
+  const assetPreview = document.getElementById("checkin-asset-preview");
+  const assetPhoto = document.getElementById("checkin-asset-photo");
+  const assetPlaceholder = document.getElementById("checkin-asset-placeholder");
+  const assetName = document.getElementById("checkin-asset-name");
+  const assetTag = document.getElementById("checkin-asset-tag");
+  const assetModel = document.getElementById("checkin-asset-model");
+  const assetLocation = document.getElementById("checkin-asset-location");
+  const assetStatus = document.getElementById("checkin-asset-status");
+
+  const holderEmpty = document.getElementById("checkin-holder-empty");
+  const holderNote = document.getElementById("checkin-holder-note");
+  const holderPreview = document.getElementById("checkin-holder-preview");
+  const holderPhoto = document.getElementById("checkin-holder-photo");
+  const holderPlaceholder = document.getElementById("checkin-holder-placeholder");
+  const holderName = document.getElementById("checkin-holder-name");
+  const holderCard = document.getElementById("checkin-holder-card");
+  const holderUserId = document.getElementById("checkin-holder-userid");
+  const holderCheckedOut = document.getElementById("checkin-holder-checkedout");
+
+  let timer = null;
+
+  function textOrDash(value) {
+    return value && String(value).trim() ? value : "-";
+  }
+
+  function renderAsset(asset, note = "") {
+    if (!asset || Object.keys(asset).length === 0) {
+      assetPreview.hidden = true;
+      assetEmpty.hidden = false;
+      assetNote.textContent = note;
+      return;
+    }
+    assetEmpty.hidden = true;
+    assetPreview.hidden = false;
+    assetNote.textContent = note || (asset.source === "local" ? "Using local transaction history." : "");
+    if (asset.photo_url) {
+      assetPhoto.src = asset.photo_url;
+      assetPhoto.hidden = false;
+      assetPhoto.style.display = "block";
+      assetPlaceholder.hidden = true;
+    } else {
+      assetPhoto.removeAttribute("src");
+      assetPhoto.hidden = true;
+      assetPhoto.style.display = "none";
+      assetPlaceholder.hidden = false;
+    }
+    assetName.textContent = textOrDash(asset.name);
+    assetTag.textContent = `Tag: ${textOrDash(asset.asset_tag)}`;
+    assetModel.textContent = `Model: ${textOrDash(asset.model)}`;
+    assetLocation.textContent = `Location: ${textOrDash(asset.location)}`;
+    assetStatus.textContent = `Status: ${textOrDash(asset.status)}`;
+  }
+
+  function renderHolder(holder, openTransaction, note = "") {
+    if (!holder || Object.keys(holder).length === 0) {
+      holderPreview.hidden = true;
+      holderEmpty.hidden = false;
+      holderNote.textContent = note;
+      return;
+    }
+    holderEmpty.hidden = true;
+    holderPreview.hidden = false;
+    holderNote.textContent = note || (holder.source === "local" ? "Using local transaction history." : "");
+    if (holder.photo_url) {
+      holderPhoto.src = holder.photo_url;
+      holderPhoto.hidden = false;
+      holderPhoto.style.display = "block";
+      holderPlaceholder.hidden = true;
+    } else {
+      holderPhoto.removeAttribute("src");
+      holderPhoto.hidden = true;
+      holderPhoto.style.display = "none";
+      holderPlaceholder.hidden = false;
+    }
+    holderName.textContent = textOrDash(holder.name);
+    holderCard.textContent = `Card: ${textOrDash(holder.cardnumber)}`;
+    holderUserId.textContent = `User ID: ${textOrDash(holder.userid)}`;
+    holderCheckedOut.textContent = openTransaction && openTransaction.checked_out_at
+      ? `Checked out: ${openTransaction.checked_out_at}`
+      : "Checked out: -";
+  }
+
+  async function refreshPreview() {
+    const assetBarcode = assetInput.value.trim();
+    if (!assetBarcode) {
+      renderAsset(null);
+      renderHolder(null);
+      return;
+    }
+
+    const params = new URLSearchParams({ asset_barcode: assetBarcode });
+
+    try {
+      const response = await fetch(`${previewUrl}?${params.toString()}`, {
+        headers: { "X-Requested-With": "fetch" },
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) {
+        renderAsset(null, data.message || "");
+        renderHolder(null, data.message || "");
+        return;
+      }
+      renderAsset(data.asset || null, data.asset_message || "");
+      renderHolder(data.holder || null, data.open_transaction || null, data.holder_message || "");
+    } catch (error) {
+      renderAsset(null);
+      renderHolder(null);
+    }
+  }
+
+  function queueRefresh() {
+    clearTimeout(timer);
+    timer = setTimeout(refreshPreview, 300);
+  }
+
+  assetInput.addEventListener("input", queueRefresh);
+  assetInput.addEventListener("blur", refreshPreview);
+
+  if (assetInput.value.trim()) {
+    refreshPreview();
+  }
+})();
+</script>
+{% endblock %}

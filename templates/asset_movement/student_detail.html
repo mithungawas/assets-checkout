@@ -1,0 +1,111 @@
+{% extends "asset_movement/base.html" %}
+{% block title %}Patron Detail | Asset Movement{% endblock %}
+{% block content %}
+<div class="grid">
+  <div class="card span-12">
+    <h2>Patron Profile</h2>
+    <p class="muted">Card Number: {{ cardnumber }}</p>
+    {% if lookup_error %}
+      <div class="message error">{{ lookup_error }}</div>
+    {% elif lookup_notice %}
+      <div class="message info">{{ lookup_notice }}</div>
+    {% endif %}
+  </div>
+
+  <div class="card span-6">
+    <h3>Current Details</h3>
+    {% if student %}
+      {% if student.is_expired %}
+        <div class="message error">{{ student.expiry_message }}</div>
+      {% elif student.expiry_message %}
+        <div class="message info">{{ student.expiry_message }}</div>
+      {% endif %}
+      <div class="photo-slot photo-passport" style="margin-bottom: 16px;">
+        {% if student.photo_url %}
+          <img src="{{ student.photo_url }}" alt="Patron photo" class="photo-media">
+        {% else %}
+          <div class="photo-placeholder">No photo available</div>
+        {% endif %}
+      </div>
+      <p><strong>Name:</strong> {{ student.name|default:"-" }}</p>
+      <p><strong>Card Number:</strong> {{ student.cardnumber|default:"-" }}</p>
+      <p><strong>User ID:</strong> {{ student.userid|default:"-" }}</p>
+      <p><strong>Preferred Name:</strong> {{ student.preferred_name|default:"-" }}</p>
+      <p><strong>Email:</strong> {{ student.email|default:"-" }}</p>
+      <p><strong>Phone:</strong> {{ student.phone|default:"-" }}</p>
+      <p><strong>Mobile:</strong> {{ student.mobile|default:"-" }}</p>
+      <p><strong>Address:</strong> {{ student.address|default:"-" }}</p>
+      <p><strong>Card Expiry:</strong> {{ student.expiry_date|default:"-" }}</p>
+      <p><strong>Koha Status:</strong> {% if student.is_expired %}Expired{% elif student.expiry_date %}Active{% else %}Unknown{% endif %}</p>
+      <p><strong>Items Currently Out:</strong> {{ open_tx_count|default:"0" }}</p>
+    {% else %}
+      <p class="muted">No live Koha record was returned. Local history is still shown below.</p>
+    {% endif %}
+  </div>
+
+  <div class="card span-6">
+    <h3>Assets Currently Outside</h3>
+    <p class="muted">These are the items that are still open against this patron.</p>
+    {% if open_assets %}
+      <div class="holding-grid">
+        {% for row in open_assets %}
+            <a class="holding-card" href="{% url 'asset_movement:asset_detail' asset_barcode=row.asset_barcode %}">
+            <div class="holding-photo">
+              {% if row.photo_url %}
+                <img src="{{ row.photo_url }}" alt="Asset photo" class="photo-media">
+              {% else %}
+                <div class="photo-placeholder">No photo available</div>
+              {% endif %}
+            </div>
+            <div class="holding-content">
+              <h4>{{ row.name|default:"-" }}</h4>
+              <p><strong>Item Name:</strong> {{ row.name|default:"-" }}</p>
+              <p><strong>Item Tag:</strong> {{ row.asset_tag|default:"-" }}</p>
+              {% if row.model %}<p><strong>Model:</strong> {{ row.model|default:"-" }}</p>{% endif %}
+              {% if row.location %}<p><strong>Location:</strong> {{ row.location|default:"-" }}</p>{% endif %}
+              <p><strong>Holding since:</strong> {{ row.holding_since_display|default:"-" }}</p>
+              <p><strong>Current holder:</strong> {{ row.current_holder|default:"-" }}</p>
+              <p><strong>Operator:</strong> {{ row.operator_name|default:"-" }}</p>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">No open transactions for this patron.</p>
+    {% endif %}
+  </div>
+
+  <div class="card span-12">
+    <h3>Movement History</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Asset</th>
+            <th>Action</th>
+            <th>Out</th>
+            <th>In</th>
+            <th>Operator</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in transactions %}
+            <tr>
+              <td>
+                <strong>{{ row.asset_name_snapshot }}</strong><br>
+                <span class="muted">{{ row.asset_tag_snapshot|default:row.asset_barcode }}</span>
+              </td>
+              <td><span class="pill">{{ row.action }}</span></td>
+              <td>{{ row.checked_out_at }}</td>
+              <td>{{ row.checked_in_at|default:"-" }}</td>
+              <td>{{ row.operator_name|default:"-" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="muted">No local movement history yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

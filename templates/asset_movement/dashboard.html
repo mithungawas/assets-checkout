@@ -1,0 +1,54 @@
+{% extends "asset_movement/base.html" %}
+{% block title %}Dashboard | Asset Movement{% endblock %}
+{% block content %}
+<div class="grid">
+  <div class="card stat span-4">
+    <div class="label">Assets outside now</div>
+    <div class="value">{{ open_count }}</div>
+    <div class="muted">Open transactions that have not been returned yet.</div>
+  </div>
+  <div class="card stat span-4">
+    <div class="label">Checked out today</div>
+    <div class="value">{{ checked_out_today }}</div>
+    <div class="muted">New checkout events recorded today.</div>
+  </div>
+  <div class="card stat span-4">
+    <div class="label">Checked in today</div>
+    <div class="value">{{ checked_in_today }}</div>
+    <div class="muted">Assets returned during the current day.</div>
+  </div>
+  <div class="card stat span-4">
+    <div class="label">Overdue assets</div>
+    <div class="value">{{ overdue_count }}</div>
+    <div class="muted">Open transactions older than one day.</div>
+  </div>
+
+  <div class="card span-12">
+    <h2>Current Assets Outside</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Asset</th>
+            <th>User</th>
+            <th>Checked Out</th>
+            <th>Operator</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in open_transactions %}
+            <tr>
+              <td>{{ row.asset_name_snapshot }}<br><span class="muted">{{ row.asset_barcode }}</span></td>
+              <td>{{ row.user_name_snapshot }}<br><span class="muted">{{ row.user_barcode }}</span></td>
+              <td>{{ row.checked_out_at }}</td>
+              <td>{{ row.operator_name|default:"-" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4" class="muted">No open transactions right now.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

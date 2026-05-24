@@ -1,0 +1,58 @@
+{% extends "asset_movement/base.html" %}
+{% block title %}{{ mode }} User | Asset Movement{% endblock %}
+{% block content %}
+<div class="grid">
+  <div class="card span-8">
+    <h2>{{ mode }} User</h2>
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-grid">
+        <div class="field span-6">
+          {{ form.username.label_tag }}
+          {{ form.username }}
+        </div>
+        <div class="field span-6">
+          {{ form.role.label_tag }}
+          {{ form.role }}
+        </div>
+        <div class="field span-6">
+          {{ form.first_name.label_tag }}
+          {{ form.first_name }}
+        </div>
+        <div class="field span-6">
+          {{ form.last_name.label_tag }}
+          {{ form.last_name }}
+        </div>
+        <div class="field span-6">
+          {{ form.email.label_tag }}
+          {{ form.email }}
+        </div>
+        <div class="field span-6">
+          {{ form.is_active.label_tag }}
+          {{ form.is_active }}
+        </div>
+        <div class="field span-6">
+          {{ form.password1.label_tag }}
+          {{ form.password1 }}
+        </div>
+        <div class="field span-6">
+          {{ form.password2.label_tag }}
+          {{ form.password2 }}
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" type="submit">{{ mode }}</button>
+        <a class="btn secondary" href="{% url 'asset_movement:user_list' %}">Back</a>
+      </div>
+    </form>
+  </div>
+  <div class="card span-4">
+    <h3>Role Guide</h3>
+    <ul class="muted">
+      <li>Operator: checkout/check-in only.</li>
+      <li>Admin: full app access and user management.</li>
+      <li>Super Admin: admin plus Django superuser access.</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

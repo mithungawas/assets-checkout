@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.env
+db.sqlite3
+db.sqlite3-journal
+migration_dump.json
+login.txt
+Lib/
+Scripts/
+Include/
+pyvenv.cfg
+*.log

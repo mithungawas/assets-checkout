@@ -1,0 +1,218 @@
+{% extends "asset_movement/base.html" %}
+{% block title %}Checkout | Asset Movement{% endblock %}
+{% block content %}
+<div class="grid">
+  <div class="card span-7">
+    <h2>Checkout Asset</h2>
+    <p class="muted">Scan the asset barcode first, then the patron barcode or library card number.</p>
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-grid">
+        <div class="field span-6">
+          {{ form.asset_barcode.label_tag }}
+          {{ form.asset_barcode }}
+        </div>
+        <div class="field span-6">
+          {{ form.user_barcode.label_tag }}
+          {{ form.user_barcode }}
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" type="submit">Record Checkout</button>
+        <a class="btn secondary" href="{% url 'asset_movement:home' %}">Back</a>
+      </div>
+    </form>
+  </div>
+
+  <div class="card span-5">
+    <h3>Live Preview</h3>
+    <div class="preview-stack">
+      <section class="preview-panel">
+        <h4>Asset</h4>
+        <div id="checkout-asset-note" class="muted"></div>
+        <div id="checkout-asset-empty" class="preview-empty">Scan an asset barcode to preview the item.</div>
+        <div id="checkout-asset-preview" class="preview-row" hidden>
+          <div class="photo-slot photo-square">
+            <img id="checkout-asset-photo" class="photo-media" alt="Asset photo" hidden>
+            <div id="checkout-asset-placeholder" class="photo-placeholder">No photo available</div>
+          </div>
+          <div class="preview-text">
+            <p><strong id="checkout-asset-name"></strong></p>
+            <p class="muted" id="checkout-asset-tag"></p>
+            <p class="muted" id="checkout-asset-model"></p>
+            <p class="muted" id="checkout-asset-location"></p>
+            <p class="muted" id="checkout-asset-status"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="preview-panel">
+        <h4>Patron</h4>
+        <div id="checkout-student-note" class="muted"></div>
+        <div id="checkout-student-empty" class="preview-empty">Scan the patron card to preview the person.</div>
+        <div id="checkout-student-preview" class="preview-row" hidden>
+          <div class="photo-slot photo-passport">
+            <img id="checkout-student-photo" class="photo-media" alt="Patron photo" hidden>
+            <div id="checkout-student-placeholder" class="photo-placeholder">No photo available</div>
+          </div>
+          <div class="preview-text">
+            <p><strong id="checkout-student-name"></strong></p>
+            <p class="muted" id="checkout-student-card"></p>
+            <p class="muted" id="checkout-student-userid"></p>
+            <p class="muted" id="checkout-student-email"></p>
+            <p class="muted" id="checkout-student-phone"></p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="card span-12">
+    <h3>Flow</h3>
+    <ol class="muted">
+      <li>Scan asset barcode.</li>
+      <li>Confirm the asset preview.</li>
+      <li>Scan patron/card number.</li>
+      <li>Confirm the patron preview.</li>
+      <li>Record the checkout.</li>
+    </ol>
+  </div>
+</div>
+
+<script>
+(() => {
+  const assetInput = document.getElementById("id_asset_barcode");
+  const userInput = document.getElementById("id_user_barcode");
+  const previewUrl = "{% url 'asset_movement:checkout_preview' %}";
+
+  const assetEmpty = document.getElementById("checkout-asset-empty");
+  const assetNote = document.getElementById("checkout-asset-note");
+  const assetPreview = document.getElementById("checkout-asset-preview");
+  const assetPhoto = document.getElementById("checkout-asset-photo");
+  const assetPlaceholder = document.getElementById("checkout-asset-placeholder");
+  const assetName = document.getElementById("checkout-asset-name");
+  const assetTag = document.getElementById("checkout-asset-tag");
+  const assetModel = document.getElementById("checkout-asset-model");
+  const assetLocation = document.getElementById("checkout-asset-location");
+  const assetStatus = document.getElementById("checkout-asset-status");
+
+  const studentEmpty = document.getElementById("checkout-student-empty");
+  const studentNote = document.getElementById("checkout-student-note");
+  const studentPreview = document.getElementById("checkout-student-preview");
+  const studentPhoto = document.getElementById("checkout-student-photo");
+  const studentPlaceholder = document.getElementById("checkout-student-placeholder");
+  const studentName = document.getElementById("checkout-student-name");
+  const studentCard = document.getElementById("checkout-student-card");
+  const studentUserId = document.getElementById("checkout-student-userid");
+  const studentEmail = document.getElementById("checkout-student-email");
+  const studentPhone = document.getElementById("checkout-student-phone");
+
+  let timer = null;
+
+  function textOrDash(value) {
+    return value && String(value).trim() ? value : "-";
+  }
+
+  function renderAsset(asset, note = "") {
+    if (!asset || Object.keys(asset).length === 0) {
+      assetPreview.hidden = true;
+      assetEmpty.hidden = false;
+      assetNote.textContent = note;
+      return;
+    }
+    assetEmpty.hidden = true;
+    assetPreview.hidden = false;
+    assetNote.textContent = note || (asset.source === "local" ? "Using local transaction history." : "");
+    if (asset.photo_url) {
+      assetPhoto.src = asset.photo_url;
+      assetPhoto.hidden = false;
+      assetPhoto.style.display = "block";
+      assetPlaceholder.hidden = true;
+    } else {
+      assetPhoto.removeAttribute("src");
+      assetPhoto.hidden = true;
+      assetPhoto.style.display = "none";
+      assetPlaceholder.hidden = false;
+    }
+    assetName.textContent = textOrDash(asset.name);
+    assetTag.textContent = `Tag: ${textOrDash(asset.asset_tag)}`;
+    assetModel.textContent = `Model: ${textOrDash(asset.model)}`;
+    assetLocation.textContent = `Location: ${textOrDash(asset.location)}`;
+    assetStatus.textContent = `Status: ${textOrDash(asset.status)}`;
+  }
+
+  function renderStudent(student, note = "") {
+    if (!student || Object.keys(student).length === 0) {
+      studentPreview.hidden = true;
+      studentEmpty.hidden = false;
+      studentNote.textContent = note;
+      return;
+    }
+    studentEmpty.hidden = true;
+    studentPreview.hidden = false;
+    studentNote.textContent = note || (student.source === "local" ? "Using local transaction history." : "");
+    if (student.photo_url) {
+      studentPhoto.src = student.photo_url;
+      studentPhoto.hidden = false;
+      studentPhoto.style.display = "block";
+      studentPlaceholder.hidden = true;
+    } else {
+      studentPhoto.removeAttribute("src");
+      studentPhoto.hidden = true;
+      studentPhoto.style.display = "none";
+      studentPlaceholder.hidden = false;
+    }
+    studentName.textContent = textOrDash(student.name);
+    studentCard.textContent = `Card: ${textOrDash(student.cardnumber)}`;
+    studentUserId.textContent = `User ID: ${textOrDash(student.userid)}`;
+    studentEmail.textContent = `Email: ${textOrDash(student.email)}`;
+    studentPhone.textContent = `Phone: ${textOrDash(student.phone)}`;
+  }
+
+  async function refreshPreview() {
+    const assetBarcode = assetInput.value.trim();
+    const userBarcode = userInput.value.trim();
+    if (!assetBarcode && !userBarcode) {
+      renderAsset(null);
+      renderStudent(null);
+      return;
+    }
+
+    const params = new URLSearchParams();
+    if (assetBarcode) params.set("asset_barcode", assetBarcode);
+    if (userBarcode) params.set("user_barcode", userBarcode);
+
+    try {
+      const response = await fetch(`${previewUrl}?${params.toString()}`, {
+        headers: { "X-Requested-With": "fetch" },
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) {
+        renderAsset(null, data.message || "");
+        renderStudent(null, data.message || "");
+        return;
+      }
+      renderAsset(data.asset || null, data.asset_message || "");
+      renderStudent(data.student || null, data.student_message || "");
+    } catch (error) {
+      renderAsset(null);
+      renderStudent(null);
+    }
+  }
+
+  function queueRefresh() {
+    clearTimeout(timer);
+    timer = setTimeout(refreshPreview, 300);
+  }
+
+  assetInput.addEventListener("input", queueRefresh);
+  userInput.addEventListener("input", queueRefresh);
+  assetInput.addEventListener("blur", refreshPreview);
+  userInput.addEventListener("blur", refreshPreview);
+
+  if (assetInput.value.trim() || userInput.value.trim()) {
+    refreshPreview();
+  }
+})();
+</script>
+{% endblock %}

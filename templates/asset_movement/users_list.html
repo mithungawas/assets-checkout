@@ -1,0 +1,55 @@
+{% extends "asset_movement/base.html" %}
+{% block title %}Users | Asset Movement{% endblock %}
+{% block content %}
+<div class="grid">
+  <div class="card span-12">
+    <div class="topbar" style="margin-bottom: 0; align-items: flex-end;">
+      <div class="brand">
+        <h2 style="margin:0;">Users</h2>
+        <p style="margin:0;">Manage operator and admin accounts.</p>
+      </div>
+      <div class="actions" style="margin-top:0;">
+        <a class="btn" href="{% url 'asset_movement:user_create' %}">Create User</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="card span-12">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Username</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Last Login</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td>{{ row.user.username }}</td>
+              <td>{{ row.user.get_full_name|default:"-" }}</td>
+              <td>{{ row.user.email|default:"-" }}</td>
+              <td><span class="pill">{{ row.role }}</span></td>
+              <td>{{ row.user.is_active|yesno:"Active,Inactive" }}</td>
+              <td>{{ row.user.last_login|default:"-" }}</td>
+              <td style="display:flex; gap:8px; flex-wrap:wrap;">
+                <a class="btn secondary" href="{% url 'asset_movement:user_update' row.user.id %}">Edit</a>
+                {% if user.id != row.user.id %}
+                  <a class="btn secondary" href="{% url 'asset_movement:user_delete' row.user.id %}">Delete</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="muted">No users found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
