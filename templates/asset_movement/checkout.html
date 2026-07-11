@@ -108,16 +108,46 @@
   const studentPhone = document.getElementById("checkout-student-phone");
 
   let timer = null;
+  let requestSeq = 0;
+  let activeController = null;
 
   function textOrDash(value) {
     return value && String(value).trim() ? value : "-";
   }
 
+  function clearAsset(note = "") {
+    assetPreview.hidden = true;
+    assetEmpty.hidden = false;
+    assetNote.textContent = note;
+    assetPhoto.removeAttribute("src");
+    assetPhoto.hidden = true;
+    assetPhoto.style.display = "none";
+    assetPlaceholder.hidden = false;
+    assetName.textContent = "";
+    assetTag.textContent = "";
+    assetModel.textContent = "";
+    assetLocation.textContent = "";
+    assetStatus.textContent = "";
+  }
+
+  function clearStudent(note = "") {
+    studentPreview.hidden = true;
+    studentEmpty.hidden = false;
+    studentNote.textContent = note;
+    studentPhoto.removeAttribute("src");
+    studentPhoto.hidden = true;
+    studentPhoto.style.display = "none";
+    studentPlaceholder.hidden = false;
+    studentName.textContent = "";
+    studentCard.textContent = "";
+    studentUserId.textContent = "";
+    studentEmail.textContent = "";
+    studentPhone.textContent = "";
+  }
+
   function renderAsset(asset, note = "") {
     if (!asset || Object.keys(asset).length === 0) {
-      assetPreview.hidden = true;
-      assetEmpty.hidden = false;
-      assetNote.textContent = note;
+      clearAsset(note);
       return;
     }
     assetEmpty.hidden = true;
@@ -143,9 +173,7 @@
 
   function renderStudent(student, note = "") {
     if (!student || Object.keys(student).length === 0) {
-      studentPreview.hidden = true;
-      studentEmpty.hidden = false;
-      studentNote.textContent = note;
+      clearStudent(note);
       return;
     }
     studentEmpty.hidden = true;
@@ -170,11 +198,17 @@
   }
 
   async function refreshPreview() {
+    const currentSeq = ++requestSeq;
+    if (activeController) {
+      activeController.abort();
+    }
+    activeController = new AbortController();
+
     const assetBarcode = assetInput.value.trim();
     const userBarcode = userInput.value.trim();
     if (!assetBarcode && !userBarcode) {
-      renderAsset(null);
-      renderStudent(null);
+      clearAsset();
+      clearStudent();
       return;
     }
 
@@ -185,18 +219,28 @@
     try {
       const response = await fetch(`${previewUrl}?${params.toString()}`, {
         headers: { "X-Requested-With": "fetch" },
+        signal: activeController.signal,
       });
+      if (currentSeq !== requestSeq) {
+        return;
+      }
       const data = await response.json();
+      if (currentSeq !== requestSeq) {
+        return;
+      }
       if (!response.ok || !data.ok) {
-        renderAsset(null, data.message || "");
-        renderStudent(null, data.message || "");
+        clearAsset(data.message || "");
+        clearStudent(data.message || "");
         return;
       }
       renderAsset(data.asset || null, data.asset_message || "");
       renderStudent(data.student || null, data.student_message || "");
     } catch (error) {
-      renderAsset(null);
-      renderStudent(null);
+      if (error.name === "AbortError") {
+        return;
+      }
+      clearAsset();
+      clearStudent();
     }
   }
 

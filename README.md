@@ -15,7 +15,7 @@ This project is a separate Django web app for barcode-based asset movement betwe
 
 ## Run locally
 1. Install dependencies: `py -m pip install -r requirements.txt`
-2. Copy the environment values from `.env.example` into a local `.env` file or set them in your shell
+2. Copy `.env.example` to `.env` and fill in your real local values
 3. Run migrations: `py manage.py makemigrations asset_movement && py manage.py migrate`
 4. Start the server: `py manage.py runserver`
 
@@ -28,3 +28,4 @@ This project is a separate Django web app for barcode-based asset movement betwe
 - Use Django's built-in admin site to create users and assign them to the `Admin` or `Operator` group.
 - Or use the in-app `Users` page for listing, creating, and updating accounts.
 - Do not commit real Koha, Snipe-IT, or database credentials. Keep them in local environment variables only.
+- The app automatically loads settings from a local `.env` file in the project root.
